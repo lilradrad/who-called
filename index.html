@@ -59,6 +59,15 @@ button.ghost{background:transparent;color:inherit;border:2px solid currentColor;
 .tip h3{margin:0 0 6px;font:700 17px "Space Grotesk",sans-serif}.tip p{margin:0;font-size:15px;color:var(--muted)}
 .tip a{color:inherit}
 .small{font-size:13px;color:var(--muted)}
+.live{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}
+.live div{background:#ffffff0f;border-radius:12px;padding:10px 12px}
+.live b{display:block;font:600 17px "Space Grotesk",sans-serif;color:#fff;overflow-wrap:anywhere}
+.live span{font-size:13px;color:#9bc0cd}
+.live-msg{margin-top:14px;font-size:14px;color:#9bc0cd}
+details.set{background:light-dark(#fff,#0d3445);border-radius:16px;padding:6px 18px}
+details.set summary{cursor:pointer;font:700 17px "Space Grotesk",sans-serif;min-height:44px;display:flex;align-items:center}
+details.set form{margin:6px 0 12px}details.set input{flex:1 1 220px;font-size:16px}
+.ok-t{color:var(--ok);font-weight:600}
 @media(prefers-reduced-motion:no-preference){.card{animation:pop .35s ease-out}@keyframes pop{from{transform:translateY(10px);opacity:0}}}
 </style></head><body>
 
@@ -70,6 +79,15 @@ button.ghost{background:transparent;color:inherit;border:2px solid currentColor;
     <button type="submit">Check</button>
   </form>
   <div id="out"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <details class="set" id="setbox">
+    <summary>Live lookup: carrier &amp; line type <span class="small" id="keystate" style="margin-left:auto;padding-left:10px"></span></summary>
+    <p class="small" style="font-size:15px">Shows the carrier, whether it's a mobile, landline or internet (VoIP) number, and if it's even a real number, right on the result card. It uses a free <a href="https://veriphone.io/" target="_blank" rel="noopener" style="color:inherit">Veriphone</a> key (1,000 lookups a month, no card needed). Sign up, copy your API key from the dashboard, and paste it here.</p>
+    <form id="kf" style="display:flex;gap:10px;flex-wrap:wrap"><input id="key" placeholder="Paste your Veriphone API key" autocomplete="off" aria-label="API key"><button type="submit">Save key</button><button type="button" class="ghost" id="delkey">Remove</button></form>
+    <p class="small">Your key is saved only on this phone, never in the public GitHub repo.</p>
+  </details>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
@@ -158,11 +176,13 @@ function check(raw){
    ${saved?`<span class="badge b-${saved.t==="spam"?"bad":saved.t==="known"?"ok":"warn"}">You saved: ${esc(saved.l||saved.t)}</span>`:""}
    ${r.badges.map(b=>`<span class="badge b-${b[0]}">${esc(b[1])}</span>`).join("")}
    ${r.notes.length?`<ul class="notes">${r.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}
+   <div id="livebox"></div>
    <div class="links">${links(p).map(l=>`<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join("")}</div>
    <form class="save" id="sv"><input id="lbl" placeholder="Who was it? (e.g. dentist, CRA scam)" value="${saved?esc(saved.l):""}" aria-label="Label">
     <select id="typ" aria-label="Type"><option value="unsure">Not sure</option><option value="spam">Spam / scam</option><option value="known">Known / OK</option></select>
     <button type="submit">${saved?"Update":"Save to log"}</button></form></div>`;
   if(saved)$("typ").value=saved.t;
+  live(p);
   $("sv").addEventListener("submit",e=>{e.preventDefault();
     const item={d:p.d,p:pretty(p),w:r.where,l:$("lbl").value.trim(),t:$("typ").value,at:Date.now()};
     log=log.filter(x=>x.d!==p.d);log.unshift(item);store();render();check(raw)});
@@ -181,6 +201,47 @@ $("log").addEventListener("click",e=>{const n=e.target.closest("[data-d]"),x=e.t
   if(x){log=log.filter(i=>i.d!==x.dataset.x);store();render()}});
 $("copy").addEventListener("click",async()=>{const t=log.map(x=>`${x.p}\t${x.t}\t${x.l||x.w}`).join("\n")||"(empty)";
   try{await navigator.clipboard.writeText(t);$("copy").textContent="Copied"}catch(e){$("copy").textContent="Copy failed"}setTimeout(()=>$("copy").textContent="Copy list",1500)});
+/* ---- Live lookup (Veriphone) ---- */
+const KK="wcm-vkey";let vkey="";try{vkey=localStorage.getItem(KK)||""}catch(e){}
+const cache={};
+const TYPES={mobile:["Mobile phone","ok"],fixed_line:["Landline","ok"],fixed_line_or_mobile:["Mobile or landline","ok"],voip:["Internet number (VoIP)","warn"],toll_free:["Toll-free","info"],premium_rate:["Premium rate","bad"],shared_cost:["Shared cost","info"],personal_number:["Personal number","info"],pager:["Pager","info"],uan:["Business (UAN)","info"],short_code:["Short code","info"],emergency:["Emergency","info"]};
+function keyUI(){$("keystate").innerHTML=vkey?'<span class="ok-t">On</span>':"Off";$("key").value=vkey?"••••••••"+vkey.slice(-4):""}
+function liveRender(p,j){
+  const box=$("livebox");if(!box||box.dataset.d!==p.d)return;
+  if(j.err){box.innerHTML=`<p class="live-msg">${esc(j.err)}</p>`;return}
+  const t=TYPES[j.phone_type]||[j.phone_type?String(j.phone_type).replace(/_/g," "):"Unknown","info"];
+  let extra="";
+  if(j.phone_valid===false)extra=`<span class="badge b-bad">Not a real number: likely spoofed</span>`;
+  else if(j.phone_type==="voip")extra=`<span class="badge b-warn">VoIP: common for spam and robocalls</span>`;
+  box.innerHTML=`${extra?`<div style="margin-top:12px">${extra}</div>`:""}<div class="live">
+   <div><span>Line type</span><b>${esc(j.phone_valid===false?"Invalid":t[0])}</b></div>
+   <div><span>Carrier</span><b>${esc(j.carrier||"Not listed")}</b></div>
+   <div><span>Region</span><b>${esc(j.phone_region||j.country||"Not listed")}</b></div></div>
+   <p class="live-msg">Carrier is the company the number was first issued to. It may have moved since.</p>`;
+}
+async function live(p){
+  const box=$("livebox");if(!box)return;box.dataset.d=p.d;
+  if(!vkey){box.innerHTML=`<p class="live-msg">Want the carrier and line type here too? Turn on <a href="#setbox" style="color:#fff" id="golive">Live lookup</a> below.</p>`;
+    $("golive").addEventListener("click",()=>{$("setbox").open=true});return}
+  if(p.bad)return;
+  if(cache[p.d])return liveRender(p,cache[p.d]);
+  box.innerHTML=`<p class="live-msg">Looking up carrier…</p>`;
+  let j;
+  try{
+    const r=await fetch("https://api.veriphone.io/v3/verify?phone="+encodeURIComponent("+"+p.d)+"&key="+encodeURIComponent(vkey));
+    j=await r.json().catch(()=>({}));
+    if(!r.ok||j.status==="error"){
+      j={err:r.status===401?"Live lookup: your API key wasn't accepted. Check it in Live lookup below.":r.status===402?"Live lookup: you've used this month's free lookups. They reset next month.":"Live lookup didn't work this time"+(j.message?": "+j.message:".")}
+    }else cache[p.d]=j;
+  }catch(e){j={err:"Live lookup couldn't connect. Check your internet and try again."}}
+  liveRender(p,j);
+}
+$("kf").addEventListener("submit",e=>{e.preventDefault();const v=$("key").value.trim();
+  if(v&&!v.startsWith("••")){vkey=v;try{localStorage.setItem(KK,v)}catch(e){}}keyUI();
+  const n=$("num").value;if(n)check(n)});
+$("delkey").addEventListener("click",()=>{vkey="";try{localStorage.removeItem(KK)}catch(e){}keyUI()});
+$("key").addEventListener("focus",()=>{if($("key").value.startsWith("••"))$("key").value=""});
+keyUI();
 render();
 }
 </script>
