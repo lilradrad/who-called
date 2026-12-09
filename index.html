@@ -217,9 +217,9 @@ function liveRender(p,j){
   else if(j.phone_type==="voip")extra=`<span class="badge b-warn">VoIP: common for spam and robocalls</span>`;
   box.innerHTML=`${extra?`<div style="margin-top:12px">${extra}</div>`:""}<div class="live">
    <div><span>Line type</span><b>${esc(j.phone_valid===false?"Invalid":t[0])}</b></div>
-   <div><span>Carrier</span><b>${esc(j.carrier||"Not listed")}</b></div>
+   ${j.carrier?`<div><span>Carrier</span><b>${esc(j.carrier)}</b></div>`:""}
    <div><span>Region</span><b>${esc(j.phone_region||j.country||"Not listed")}</b></div></div>
-   <p class="live-msg">Carrier is the company the number was first issued to. It may have moved since.</p>`;
+   <p class="live-msg">${j.carrier?"Carrier is the company the number was first issued to. It may have moved since.":j.phone_type==="toll_free"?"Toll-free numbers don't list a carrier. Search the web below to see which business owns it.":"No carrier listed for this number."}</p>`;
 }
 async function live(p){
   const box=$("livebox");if(!box)return;box.dataset.d=p.d;
