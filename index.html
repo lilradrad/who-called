@@ -68,6 +68,8 @@ details.set{background:light-dark(#fff,#0d3445);border-radius:16px;padding:6px 1
 details.set summary{cursor:pointer;font:700 17px "Space Grotesk",sans-serif;min-height:44px;display:flex;align-items:center}
 details.set form{margin:6px 0 12px}details.set input{flex:1 1 220px;font-size:16px}
 .ok-t{color:var(--ok);font-weight:600}
+details.dig{margin-top:16px}details.dig summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#9bc0cd;font-weight:600}
+details.dig .links{margin-top:8px}
 @media(prefers-reduced-motion:no-preference){.card{animation:pop .35s ease-out}@keyframes pop{from{transform:translateY(10px);opacity:0}}}
 </style></head><body>
 
@@ -177,7 +179,7 @@ function check(raw){
    ${r.badges.map(b=>`<span class="badge b-${b[0]}">${esc(b[1])}</span>`).join("")}
    ${r.notes.length?`<ul class="notes">${r.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}
    <div id="livebox"></div>
-   <div class="links">${links(p).map(l=>`<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join("")}</div>
+   ${vkey?`<details class="dig"><summary>Search the web for reports</summary>`:""}<div class="links">${links(p).map(l=>`<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join("")}</div>${vkey?`</details>`:""}
    <form class="save" id="sv"><input id="lbl" placeholder="Who was it? (e.g. dentist, CRA scam)" value="${saved?esc(saved.l):""}" aria-label="Label">
     <select id="typ" aria-label="Type"><option value="unsure">Not sure</option><option value="spam">Spam / scam</option><option value="known">Known / OK</option></select>
     <button type="submit">${saved?"Update":"Save to log"}</button></form></div>`;
