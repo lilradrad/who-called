@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="glow" cx="0.72" cy="0.25" r="0.75">
+      <stop offset="0" stop-color="#ff2e7e" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ff2e7e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d3445"/>
+      <stop offset="1" stop-color="#041a23"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <!-- handset -->
+  <g transform="translate(150 250) scale(26)" fill="#ff2e7e">
+    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>
+  </g>
+  <!-- question bubble -->
+  <circle cx="700" cy="330" r="170" fill="#dff1f7"/>
+  <path d="M600 470 L585 540 L655 490 Z" fill="#dff1f7"/>
+  <text x="700" y="400" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-weight="bold" font-size="220" fill="#06222e">?</text>
+</svg>
