@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who Called Me</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, quick, a little protective — a tool you grab mid-panic about a missed call
+   IDEA: a phone's incoming-call screen that tells you the truth about the caller
+   PICTURE: big caller-ID card with location, verdict badge and lookup buttons
+   COLOUR and TYPE: ice ground, ink panels, hot pink for warnings; Space Grotesk numbers + Inter
+   LAYOUT: input on top, result card large, then your call log, then tips */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f4f9);--panel:light-dark(#06222e,#0d3445);--pink:#ff2e7e;--soft:light-dark(#b9dde9,#123f52);--muted:light-dark(#3d5f6c,#9bc0cd);--ok:light-dark(#0a7a4f,#4fd3a0);--warn:light-dark(#9a5b00,#ffc35c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:860px;margin:0 auto}
+h1{font:700 clamp(32px,6vw,48px)/1.05 "Space Grotesk",sans-serif;margin:0 0 6px;text-wrap:balance}
+h2{font:700 24px/1.2 "Space Grotesk",sans-serif;margin:0 0 14px}
+.sub{color:var(--muted);margin:0 0 22px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input,select{font:500 18px Inter,sans-serif;padding:12px 14px;min-height:48px;border-radius:12px;border:2px solid var(--soft);background:light-dark(#fff,#0a2b39);color:var(--ink)}
+#num{flex:1 1 240px;font-family:"Space Grotesk",sans-serif;font-size:22px;letter-spacing:.02em}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button{font:600 16px Inter,sans-serif;min-height:48px;padding:0 20px;border-radius:12px;border:0;cursor:pointer;background:var(--pink);color:#fff}
+button.ghost{background:transparent;color:inherit;border:2px solid currentColor;opacity:.85}
+.card{margin-top:22px;background:var(--panel);color:#e6f4f9;border-radius:24px;padding:clamp(20px,4vw,36px);box-shadow:0 18px 40px -20px #06222e99;position:relative;overflow:hidden}
+.card::after{content:"";position:absolute;right:-80px;top:-80px;width:260px;height:260px;border-radius:50%;background:radial-gradient(#ff2e7e55,transparent 70%);pointer-events:none}
+.ring{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.avatar{flex:none;width:64px;height:64px;border-radius:50%;background:#123f52;display:grid;place-items:center}
+.big{font:700 clamp(26px,6vw,40px)/1.05 "Space Grotesk",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.where{color:#9bc0cd;font-size:17px}
+.badge{display:inline-block;font-weight:600;font-size:14px;padding:6px 12px;border-radius:99px;margin:4px 6px 4px 0}
+.b-ok{background:#4fd3a033;color:#7ff0c1}.b-warn{background:#ffc35c33;color:#ffd78c}.b-bad{background:#ff2e7e33;color:#ff8fb6}.b-info{background:#ffffff1a;color:#cfe6ee}
+.notes{margin:14px 0 0;padding:0;list-style:none}.notes li{padding:6px 0;border-top:1px solid #ffffff1a;font-size:15px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:20px}
+.links a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 12px;border-radius:12px;background:#ffffff14;color:#fff;text-decoration:none;font-weight:600;text-align:center}
+.links a:hover{background:#ffffff26}
+.save{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid #ffffff1a}
+.save input,.save select{flex:1 1 160px;font-size:16px;background:#0a2b39;border-color:#1d5468;color:#fff}
+.empty{color:#9bc0cd;text-align:center;padding:24px 0}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--soft)}
+.log .n{font:600 18px "Space Grotesk",sans-serif;white-space:nowrap;cursor:pointer;background:none;color:inherit;padding:0;min-height:44px}
+.log .lbl{flex:1 1 160px;color:var(--muted)}
+.tag{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.t-spam{background:#ff2e7e26;color:light-dark(#b0004a,#ff8fb6)}.t-known{background:light-dark(#0a7a4f1f,#4fd3a026);color:var(--ok)}.t-unsure{background:light-dark(#9a5b001f,#ffc35c26);color:var(--warn)}
+.x{background:none;color:var(--muted);min-height:44px;padding:0 10px;font-size:20px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.tools input{flex:1 1 200px;font-size:16px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.tip{background:light-dark(#fff,#0d3445);border-radius:16px;padding:18px}
+.tip h3{margin:0 0 6px;font:700 17px "Space Grotesk",sans-serif}.tip p{margin:0;font-size:15px;color:var(--muted)}
+.tip a{color:inherit}
+.small{font-size:13px;color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){.card{animation:pop .35s ease-out}@keyframes pop{from{transform:translateY(10px);opacity:0}}}
+</style></head><body>
+
+<section class="band"><div class="wrap">
+  <h1>Who called me?</h1>
+  <p class="sub">Paste or type the number from your missed calls. You'll see where it's from and whether it fits a known scam pattern, plus one-tap lookups.</p>
+  <form id="f" autocomplete="off">
+    <input id="num" inputmode="tel" placeholder="e.g. 416 555 0142 or +1 876…" aria-label="Phone number">
+    <button type="submit">Check</button>
+  </form>
+  <div id="out"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Your call log</h2>
+  <div class="tools"><input id="q" placeholder="Search saved numbers or notes" aria-label="Search log"><button class="ghost" id="copy" type="button">Copy list</button></div>
+  <ul class="log" id="log"></ul>
+  <p class="small">Saved only in this browser on this device.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Stop them calling</h2>
+  <div class="tips">
+    <div class="tip"><h3>iPhone</h3><p>Settings → Apps → Phone → turn on <b>Silence Unknown Callers</b> or <b>Call Screening</b>. To block one number, open Recents, tap ⓘ, then Block this Caller.</p></div>
+    <div class="tip"><h3>Android</h3><p>Phone app → Settings → <b>Caller ID &amp; spam</b> (turn on spam filtering). Pixel phones also have <b>Call Screen</b> to answer unknown callers for you.</p></div>
+    <div class="tip"><h3>Canada's Do Not Call list</h3><p>Register your number at <a href="https://www.lnnte-dncl.gc.ca/">lnnte-dncl.gc.ca</a>. Legit telemarketers have to stop within 31 days.</p></div>
+    <div class="tip"><h3>Report a scam</h3><p>Report it to the <a href="https://antifraudcentre-centreantifraude.ca/">Canadian Anti-Fraud Centre</a>. Never call back a one-ring number from abroad.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+const CA={"416":"Toronto, ON","647":"Toronto, ON","437":"Toronto, ON","942":"Toronto, ON","905":"Greater Toronto / Hamilton / Niagara, ON","289":"Greater Toronto / Hamilton / Niagara, ON","365":"Greater Toronto / Hamilton / Niagara, ON","742":"Greater Toronto / Hamilton / Niagara, ON","519":"Southwestern Ontario (London, Windsor, Kitchener)","226":"Southwestern Ontario (London, Windsor, Kitchener)","548":"Southwestern Ontario (London, Windsor, Kitchener)","382":"Southwestern Ontario (London, Windsor, Kitchener)","613":"Ottawa / Eastern Ontario","343":"Ottawa / Eastern Ontario","753":"Ottawa / Eastern Ontario","705":"Central & Northern Ontario","249":"Central & Northern Ontario","683":"Central & Northern Ontario","807":"Northwestern Ontario (Thunder Bay)",
+"514":"Montréal, QC","438":"Montréal, QC","263":"Montréal, QC","450":"Montréal suburbs, QC","579":"Montréal suburbs, QC","354":"Montréal suburbs, QC","418":"Québec City / Eastern QC","581":"Québec City / Eastern QC","367":"Québec City / Eastern QC","819":"Western & Northern QC","873":"Western & Northern QC","468":"Western & Northern QC",
+"604":"Vancouver area, BC","778":"British Columbia","236":"British Columbia","672":"British Columbia","250":"BC outside Vancouver","257":"British Columbia",
+"403":"Calgary / Southern AB","587":"Alberta","825":"Alberta","368":"Alberta","780":"Edmonton / Northern AB","306":"Saskatchewan","639":"Saskatchewan","474":"Saskatchewan","204":"Manitoba","431":"Manitoba","584":"Manitoba",
+"902":"Nova Scotia / PEI","782":"Nova Scotia / PEI","506":"New Brunswick","428":"New Brunswick","709":"Newfoundland & Labrador","879":"Newfoundland & Labrador","867":"Yukon, NWT, Nunavut"};
+const US={"212":"New York City","646":"New York City","332":"New York City","917":"New York City","718":"New York City","347":"New York City","929":"New York City","716":"Buffalo, NY","202":"Washington, DC","213":"Los Angeles, CA","310":"Los Angeles, CA","323":"Los Angeles, CA","424":"Los Angeles, CA","818":"Los Angeles area, CA","626":"Los Angeles area, CA","415":"San Francisco, CA","628":"San Francisco, CA","408":"San Jose, CA","669":"San Jose, CA","619":"San Diego, CA","858":"San Diego, CA","312":"Chicago, IL","773":"Chicago, IL","872":"Chicago, IL","305":"Miami, FL","786":"Miami, FL","954":"Fort Lauderdale, FL","561":"Palm Beach, FL","407":"Orlando, FL","813":"Tampa, FL","617":"Boston, MA","857":"Boston, MA","206":"Seattle, WA","503":"Portland, OR","702":"Las Vegas, NV","713":"Houston, TX","281":"Houston, TX","832":"Houston, TX","214":"Dallas, TX","469":"Dallas, TX","972":"Dallas, TX","512":"Austin, TX","404":"Atlanta, GA","470":"Atlanta, GA","678":"Atlanta, GA","770":"Atlanta, GA","215":"Philadelphia, PA","267":"Philadelphia, PA","602":"Phoenix, AZ","480":"Phoenix, AZ","623":"Phoenix, AZ","303":"Denver, CO","720":"Denver, CO","313":"Detroit, MI","248":"Detroit suburbs, MI","586":"Detroit suburbs, MI","612":"Minneapolis, MN","504":"New Orleans, LA","615":"Nashville, TN","704":"Charlotte, NC","919":"Raleigh, NC","801":"Utah","808":"Hawaii","907":"Alaska"};
+const CARIB={"268":"Antigua & Barbuda","284":"British Virgin Islands","473":"Grenada","649":"Turks & Caicos","664":"Montserrat","767":"Dominica","809":"Dominican Republic","829":"Dominican Republic","849":"Dominican Republic","876":"Jamaica","658":"Jamaica","869":"St Kitts & Nevis","758":"St Lucia","784":"St Vincent","868":"Trinidad & Tobago","242":"Bahamas","246":"Barbados","441":"Bermuda","345":"Cayman Islands"};
+const TOLL=["800","833","844","855","866","877","888"],PREM=["900","976"];
+const CC={"7":"Russia / Kazakhstan","20":"Egypt","27":"South Africa","31":"Netherlands","33":"France","34":"Spain","39":"Italy","44":"United Kingdom","48":"Poland","49":"Germany","52":"Mexico","55":"Brazil","60":"Malaysia","61":"Australia","62":"Indonesia","63":"Philippines","64":"New Zealand","65":"Singapore","66":"Thailand","81":"Japan","82":"South Korea","84":"Vietnam","86":"China","90":"Turkey","91":"India","92":"Pakistan","94":"Sri Lanka","98":"Iran","216":"Tunisia","222":"Mauritania","223":"Mali","225":"Côte d'Ivoire","232":"Sierra Leone","233":"Ghana","234":"Nigeria","252":"Somalia","254":"Kenya","351":"Portugal","353":"Ireland","375":"Belarus","380":"Ukraine","852":"Hong Kong","880":"Bangladesh","882":"International network (satellite)","883":"International network","886":"Taiwan","966":"Saudi Arabia","971":"UAE","972":"Israel"};
+const RISKY_CC=["216","222","223","225","232","252","375","882","883"];
+const KEY="wcm-log-v1";
+let log=[];try{log=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(log))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+
+function parse(raw){
+  let s=raw.trim(),intl=s.startsWith("+")||s.startsWith("011")||s.startsWith("00");
+  let d=s.replace(/\D/g,"");
+  if(s.startsWith("011"))d=d.slice(3);else if(s.startsWith("00"))d=d.slice(2);
+  if(!intl&&d.length===10)d="1"+d;
+  if(!d)return null;
+  if(d[0]==="1"&&d.length===11)return {nanp:true,d,area:d.slice(1,4),local:d.slice(4)};
+  if(d[0]==="1")return {nanp:true,bad:true,d};
+  for(const n of [3,2,1]){const c=d.slice(0,n);if(CC[c])return {nanp:false,d,cc:c,country:CC[c]};}
+  return {nanp:false,d,cc:null};
+}
+function pretty(p){return p.nanp&&!p.bad?`+1 (${p.area}) ${p.local.slice(0,3)}-${p.local.slice(3)}`:"+"+p.d}
+
+function analyse(p){
+  const r={where:"Unknown",badges:[],notes:[]};
+  if(p.nanp){
+    if(p.bad){r.where="Incomplete number";r.badges.push(["warn","Check the digits"]);r.notes.push("North American numbers have 10 digits after the +1.");return r}
+    const a=p.area;
+    if(p.local==="5550100"||(p.local.startsWith("555")&&+p.local.slice(3)>=100&&+p.local.slice(3)<=199)){r.badges.push(["info","Fictional 555 number"])}
+    if(CA[a]){r.where=CA[a]+", Canada";r.badges.push(["ok","Canadian number"]);if(["416","647","437","942"].includes(a))r.notes.push("Local Toronto number. Scammers often fake (spoof) local numbers, so a familiar area code doesn't prove anything.")}
+    else if(TOLL.includes(a)){r.where="Toll-free (Canada/US)";r.badges.push(["info","Toll-free"]);r.notes.push("Usually a business: banks, delivery, pharmacies, telemarketers. Search it to see which.")}
+    else if(PREM.includes(a)){r.where="Premium-rate number";r.badges.push(["bad","Costs money to call back"]);r.notes.push("Calling back can be billed at a high per-minute rate. Don't.")}
+    else if(CARIB[a]){r.where=CARIB[a]+" (Caribbean)";r.badges.push(["bad","One-ring scam risk"]);r.notes.push("Looks like a normal +1 number, but it's international. A short ring from this area code is a classic one-ring scam: calling back racks up international charges.")}
+    else if(US[a]){r.where=US[a]+", USA";r.badges.push(["info","US number"])}
+    else{r.where="USA or other +1 region";r.badges.push(["info","North American"])}
+  }else{
+    if(p.cc){r.where=p.country;r.badges.push(["warn","International call"]);
+      if(RISKY_CC.includes(p.cc)){r.badges.push(["bad","One-ring scam risk"]);r.notes.push("This country code shows up a lot in one-ring scams. Don't call back unless you know who it is.")}
+      else r.notes.push("If you don't know anyone there, let it go to voicemail. A real caller leaves a message.")}
+    else{r.where="Unrecognized country code";r.badges.push(["warn","Check the number"])}
+  }
+  return r;
+}
+function links(p){
+  const plus=encodeURIComponent("+"+p.d),q=p.nanp&&!p.bad?`${p.area}-${p.local.slice(0,3)}-${p.local.slice(3)}`:"+"+p.d;
+  const L=[["Google it","https://www.google.com/search?q="+encodeURIComponent('"'+q+'"')],["Reddit reports","https://www.google.com/search?q="+encodeURIComponent('"'+q+'" site:reddit.com')]];
+  if(p.nanp&&!p.bad){L.push(["800notes","https://800notes.com/Phone.aspx/1-"+q]);L.push(["Should I Answer","https://www.shouldianswer.com/phone-number/"+p.area+p.local])}
+  else L.push(["Should I Answer","https://www.shouldianswer.com/phone-number/"+plus]);
+  return L;
+}
+const ICON='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ff2e7e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
+
+function check(raw){
+  const p=parse(raw);
+  if(!p){$("out").innerHTML='<div class="card"><p class="empty">Type a phone number to check it.</p></div>';return}
+  const r=analyse(p),saved=log.find(x=>x.d===p.d);
+  $("out").innerHTML=`<div class="card" aria-live="polite">
+   <div class="ring"><div class="avatar">${ICON}</div><div><div class="big">${esc(pretty(p))}</div><div class="where">${esc(r.where)}</div></div></div>
+   ${saved?`<span class="badge b-${saved.t==="spam"?"bad":saved.t==="known"?"ok":"warn"}">You saved: ${esc(saved.l||saved.t)}</span>`:""}
+   ${r.badges.map(b=>`<span class="badge b-${b[0]}">${esc(b[1])}</span>`).join("")}
+   ${r.notes.length?`<ul class="notes">${r.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}
+   <div class="links">${links(p).map(l=>`<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join("")}</div>
+   <form class="save" id="sv"><input id="lbl" placeholder="Who was it? (e.g. dentist, CRA scam)" value="${saved?esc(saved.l):""}" aria-label="Label">
+    <select id="typ" aria-label="Type"><option value="unsure">Not sure</option><option value="spam">Spam / scam</option><option value="known">Known / OK</option></select>
+    <button type="submit">${saved?"Update":"Save to log"}</button></form></div>`;
+  if(saved)$("typ").value=saved.t;
+  $("sv").addEventListener("submit",e=>{e.preventDefault();
+    const item={d:p.d,p:pretty(p),w:r.where,l:$("lbl").value.trim(),t:$("typ").value,at:Date.now()};
+    log=log.filter(x=>x.d!==p.d);log.unshift(item);store();render();check(raw)});
+}
+function render(){
+  const q=$("q").value.trim().toLowerCase(),qd=q.replace(/\D/g,"");
+  const rows=log.filter(x=>!q||x.l.toLowerCase().includes(q)||x.w.toLowerCase().includes(q)||(qd&&x.d.includes(qd)));
+  const T={spam:"Spam",known:"Known",unsure:"Not sure"};
+  $("log").innerHTML=rows.length?rows.map(x=>`<li><button class="n" data-d="${esc(x.d)}">${esc(x.p)}</button><span class="tag t-${esc(x.t)}">${T[x.t]||"Not sure"}</span><span class="lbl">${esc(x.l||x.w)}</span><span class="small">${new Date(x.at).toLocaleDateString()}</span><button class="x" data-x="${esc(x.d)}" aria-label="Remove">×</button></li>`).join("")
+   :`<li class="small" style="justify-content:center">${log.length?"No matches.":"Numbers you save will show up here, so you'll recognise them next time."}</li>`;
+}
+$("f").addEventListener("submit",e=>{e.preventDefault();check($("num").value)});
+$("q").addEventListener("input",render);
+$("log").addEventListener("click",e=>{const n=e.target.closest("[data-d]"),x=e.target.closest("[data-x]");
+  if(n){$("num").value="+"+n.dataset.d;check($("num").value);window.scrollTo({top:0,behavior:"smooth"})}
+  if(x){log=log.filter(i=>i.d!==x.dataset.x);store();render()}});
+$("copy").addEventListener("click",async()=>{const t=log.map(x=>`${x.p}\t${x.t}\t${x.l||x.w}`).join("\n")||"(empty)";
+  try{await navigator.clipboard.writeText(t);$("copy").textContent="Copied"}catch(e){$("copy").textContent="Copy failed"}setTimeout(()=>$("copy").textContent="Copy list",1500)});
+render();
+}
+</script>
+</body></html>
